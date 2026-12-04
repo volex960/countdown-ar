@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7a2f8f">
+<title>عداد تنازلي للمناسبات</title>
+<meta name="description" content="ضيف مناسبتك وشوف باقي كام يوم وساعة، والبيانات بتتخزن على جهازك">
+<style>:root{--accent:#7a2f8f}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f4f6fa;color:#1b2233;line-height:1.65}
+header{background:var(--accent);color:#fff;padding:22px 16px;text-align:center}header h1{margin:0;font-size:1.45rem}header p{margin:6px 0 0;opacity:.92;font-size:.95rem}
+main{max-width:520px;margin:0 auto;padding:14px 14px 30px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 6px #0001;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:.95rem;margin:10px 0 6px}
+input,select{width:100%;padding:13px;border:1.5px solid #cfd6e6;border-radius:12px;font-size:1rem;font-family:inherit;background:#fff}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;margin-top:14px;cursor:pointer;font-family:inherit}
+button.sec{background:#eceff7;color:var(--accent);margin-top:8px}
+.out{font-size:1rem}.out div{padding:9px 0;border-bottom:1px solid #eef1f7;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.out div:last-child{border-bottom:0}.out b{font-size:1.15rem;color:var(--accent);direction:ltr;display:inline-block}
+.note{font-size:.85rem;color:#5a6480;margin:6px 0 0}
+.ad-slot{display:none}.ad-slot.on{display:block;width:100%;max-width:420px;overflow:hidden;margin:14px auto;min-height:60px;text-align:center}
+footer{text-align:center;padding:16px 0 28px}footer a{color:#8892a8;font-size:.85rem;text-decoration:none}
+</style></head><body>
+<header><h1 data-cms="title">عداد تنازلي للمناسبات</h1><p data-cms="subtitle">ضيف مناسبتك وشوف باقي كام يوم وساعة، والبيانات بتتخزن على جهازك</p></header>
+<div class="ad-slot" data-slot="top"></div>
+<main>
+<div class="card">
+<label>اسم المناسبة</label><input id="name" type="text" placeholder="مثال: امتحان آخر السنة" maxlength="60">
+<label>التاريخ والوقت</label><input id="when" type="datetime-local">
+<button id="add">أضف المناسبة</button>
+</div>
+<div id="list"></div>
+<div class="ad-slot" data-slot="mid"></div>
+<p class="note" data-cms="note">البيانات بتتحفظ في متصفح جهازك بس، مفيش حساب ولا سيرفر، ولو مسحت بيانات المتصفح هتتمسح.</p>
+<div class="ad-slot" data-slot="bottom"></div>
+</main>
+<footer><a href="admin.html">لوحة تحكم الموقع</a></footer>
+<script src="ads.config.js"></script><script src="ads.js"></script><script src="cms.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const KEY="cd_events_v1";
+const ar=new Intl.DateTimeFormat("ar-EG",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return []}}
+function save(a){localStorage.setItem(KEY,JSON.stringify(a))}
+function left(ts){const d=ts-Date.now();if(d<=0)return null;const s=Math.floor(d/1000);
+ return {d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60)}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function draw(){
+ const a=load().sort((x,y)=>x.ts-y.ts);const box=$("list");
+ if(!a.length){box.innerHTML='<div class="card"><p class="note">مفيش مناسبات لسه. ضيف واحدة فوق وهتفضل محفوظة على جهازك.</p></div>';return}
+ box.innerHTML=a.map(function(e,i){
+  const l=left(e.ts);
+  return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start">'+
+   '<div><h2 style="margin:0;font-size:1.1rem">'+esc(e.name)+'</h2><p class="note" style="margin:2px 0 0">'+ar.format(new Date(e.ts))+'</p></div>'+
+   '<button class="sec" style="width:auto;margin:0;padding:8px 12px;font-size:.85rem" data-del="'+i+'">حذف</button></div>'+
+   (l? '<div class="out" style="margin-top:10px"><div><span>باقي</span><b>'+l.d+' يوم</b></div><div><span>بالساعات</span><b>'+l.h+' ساعة</b></div><div><span>بالدقايق</span><b>'+l.m+' دقيقة</b></div></div>'
+     : '<p class="note" style="margin-top:10px;color:#b3261e">الموعد عدّى.</p>')+
+   '</div>'}).join("");
+ [...box.querySelectorAll("[data-del]")].forEach(function(b){b.onclick=function(){const a=load().sort((x,y)=>x.ts-y.ts);a.splice(+b.dataset.del,1);save(a);draw()}});
+}
+$("add").onclick=function(){
+ const n=$("name").value.trim(), w=$("when").value;
+ if(!n||!w){alert("اكتب اسم المناسبة والتاريخ");return}
+ const ts=new Date(w).getTime();
+ if(isNaN(ts)){alert("التاريخ مش صحيح");return}
+ const a=load();a.push({name:n,ts:ts});save(a);$("name").value="";draw();
+};
+draw();setInterval(draw,60000);
+
+</script></body></html>
